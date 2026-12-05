@@ -185,6 +185,8 @@ class Store:
             if r is not None:
                 if r.get("deleted") or self._skjult(r, self._mine(data, uid), uid):
                     return None
+                if not self._kan_se_pris(data, uid, r.get("personId"), r.get("oprettetAf"), r.get("fraGruppe")):
+                    return None
             elif meta.get("bruger") != uid:
                 return None  # endnu ikke synkroniseret: kun den der lagde den ind
             return f.read_bytes(), meta.get("type") or "application/octet-stream"
@@ -399,6 +401,9 @@ class Store:
                 elif k == "koeb":
                     if cur is not None and cur.get("koebtAf") != uid and uid not in (cur.get("fraGruppe") or []) and not admin:
                         continue
+                    if cur is not None and not self._kan_se_pris(data, uid, cur.get("personId"), cur.get("koebtAf"), cur.get("fraGruppe")):
+                        r["pris"] = cur.get("pris", 0)  # beløbet var skjult for brugeren – behold det
+                    r.pop("prisSkjult", None)
                     r["koebtAf"] = cur.get("koebtAf", uid) if cur else uid
                     if not cur:
                         r["koebtNavn"] = navn
@@ -429,7 +434,39 @@ class Store:
             if aendret:
                 self._skriv(data)
             mine = self._mine(data, uid)
-            return [r for r in data.values() if not self._skjult(r, mine, uid)]
+            return [self._uden_pris(data, uid, r) for r in data.values()
+                    if not self._skjult(r, mine, uid) and not self._kvit_skjult(data, uid, r)]
+
+    # ---- beløb: andres køb kan man kun se beløbet på, hvis man deler budget med dem ----
+    @staticmethod
+    def _grupper(data: dict, pid: str) -> list[set[str]]:
+        ud = []
+        for b in data.values():
+            if b.get("kind") in ("budget", "pbud") and not b.get("deleted") and b.get("personId") == pid and b.get("bruger"):
+                g = {b["bruger"], *(b.get("deltMed") or [])}
+                if len(g) > 1:
+                    ud.append(g)
+        return ud
+
+    def _kan_se_pris(self, data: dict, uid: str, pid, koeber, gruppe) -> bool:
+        if not koeber or koeber == uid or uid in (gruppe or []):
+            return True
+        return any(uid in g and koeber in g for g in self._grupper(data, pid))
+
+    def _uden_pris(self, data: dict, uid: str, r: dict) -> dict:
+        if r.get("kind") != "koeb" or r.get("deleted"):
+            return r
+        if self._kan_se_pris(data, uid, r.get("personId"), r.get("koebtAf"), r.get("fraGruppe")):
+            return r
+        r = dict(r)
+        r.pop("pris", None)
+        r["prisSkjult"] = True
+        return r
+
+    def _kvit_skjult(self, data: dict, uid: str, r: dict) -> bool:
+        if r.get("kind") != "kvit" or r.get("deleted"):
+            return False
+        return not self._kan_se_pris(data, uid, r.get("personId"), r.get("oprettetAf"), r.get("fraGruppe"))
 
     @staticmethod
     def _norm(t: str) -> str:

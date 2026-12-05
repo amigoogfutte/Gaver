@@ -183,7 +183,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
 <script>
 (function(){
   "use strict";
-  const VERSION = "0.9.8";
+  const VERSION = "0.9.9";
   const $ = id => document.getElementById(id);
   function el(tag, attrs, ...kids){
     const e=document.createElement(tag);
@@ -273,6 +273,8 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
   const kvitTil = gid => levende("kvit").filter(k=>k.gaveId===gid).sort((a,b)=>(a.oprettet||0)-(b.oprettet||0));
   const mineKoeb = ks => ks.filter(k=>k.koebtAf===migId());
   const sumPris = ks => ks.reduce((s,k)=>s+(Number(k.pris)||0),0);
+  // Beløbet på andres køb er skjult (serveren sender det ikke), medmindre man deler budget med dem.
+  const prisTekst = ks => { const syn=ks.filter(k=>!k.prisSkjult); return syn.length? kr(sumPris(syn))+(syn.length<ks.length?" + 🔒":"") : "🔒"; };
   const oensket = g => Math.max(1, Number(g.antal)||1);
   const koebtAntal = g => koebTil(g.id).reduce((s,k)=>s+(Number(k.antal)||0),0);
   const mangler = g => Math.max(0, oensket(g)-koebtAntal(g));
@@ -494,7 +496,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
         budgetTotal? el("div",{class:"muted"},"Budget: "+kr(budgetBrugt)+" af "+kr(budgetTotal)+(over?" – "+kr(budgetBrugt-budgetTotal)+" over":" – "+kr(budgetTotal-budgetBrugt)+" tilbage")+(mb.some(p=>(budgetInfo(p.id,a.id)||{}).delt)?" (fælles budgetter tæller alles køb)":"")) : null),
       budgetTotal? el("div",{class:"bar"+(over?" over":"")}, el("i",{style:"width:"+Math.min(100,budgetBrugt/budgetTotal*100).toFixed(1)+"%"})) : null,
       el("div",{class:"stats"},
-        el("div",{class:"stat"},el("b",null,kr(alle)),el("span",null,"alle har brugt")),
+        el("div",{class:"stat"},el("b",null,kr(alle)),el("span",null,"i alt du kan se")),
         el("div",{class:"stat"},el("b",null,String(aabne.length)),el("span",null,aabne.length===1?"idé mangler":"idéer mangler")),
         el("div",{class:"stat"},el("b",null,String(ks.reduce((s,x)=>s+(Number(x.antal)||0),0))),el("span",null,"gaver købt"))),
       udloebet(a)&&ikkeKoebt.length&&flytTil.length? el("label",{class:"f"},ikkeKoebt.length+(ikkeKoebt.length===1?" idé/ønske blev ikke købt":" idéer/ønsker blev ikke købt")+" – flyt til:",
@@ -529,7 +531,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
     return el("button",{type:"button",class:"item",onclick:()=>personArk(p.id)},
       el("div",{class:"txt"}, el("span",{class:"navn"},p.navn),
         el("span",{class:"muted"},tekst||"Ingen gave valgt endnu"),
-        alle>s? el("span",{class:"muted"},"Alle i alt: "+kr(alle)) : null,
+        alle>s? el("span",{class:"muted"},"I alt du kan se: "+kr(alle)) : null,
         bi&&bi.delt? el("span",{class:"muted"},"👥 "+deltTekst(bi)) : null,
         a.type==="fdag"&&p.fdag? el("span",{class:"muted"},"🎂 "+fdagTekst(p)) : null),
       el("div",{class:"tal"}, el("span",null,kr(s)),
@@ -633,14 +635,14 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
           el("div",{class:"sekhead"}, el("h3",null,a.navn), el("span",null, el("b",null,kr(s)), b? el("span",{class:"muted"}," / "+kr(b)) : null)),
           bi&&bi.delt? el("div",{class:"muted"},"👥 "+deltTekst(bi)+" – jeres køb tæller sammen") : null,
           bi&&venterTekst(bi.rec)? el("div",{class:"muted"},venterTekst(bi.rec)) : null,
-          alle>s? el("div",{class:"muted"},"Alle i alt: "+kr(alle)) : null,
+          alle>s? el("div",{class:"muted"},"I alt du kan se: "+kr(alle)) : null,
           b? el("div",{class:"bar"+(s>b?" over":"")}, el("i",{style:"width:"+Math.min(100,s/b*100).toFixed(1)+"%"})) : null,
           ...gs.map(g=>{ const ks=koebTil(g.id); const hvem=[...new Set(ks.map(koeberNavn))];
             return el("button",{type:"button",class:"gaverad",onclick:()=>gaveArk(g,{fraPerson:true})},
               el("div",{class:"t"}, el("b",null,g.tekst||"(uden navn)"),
                 hvem.length? el("span",{class:"muted"},"Købt af "+ogListe(hvem)) : (g.butik||g.note)? el("span",{class:"muted"},[butikVis(g.butik),g.note].filter(Boolean).join(" · ")) : null,
                 g.oprettetAf && g.oprettetAf===p.brugerId? el("span",{class:"muted"},"🎯 Ønsket af "+p.navn) : null),
-              el("div",{class:"tal"}, ks.length? kr(sumPris(ks)) : (g.pris? kr(g.pris) : ""), gaveStatus(g))); }),
+              el("div",{class:"tal"}, ks.length? prisTekst(ks) : (g.pris? kr(g.pris) : ""), gaveStatus(g))); }),
           el("div",{class:"row"},
             el("button",{type:"button",class:"btn small",onclick:()=>gaveArk(null,{personId:pid,anlId:a.id,fraPerson:true})},"+ Gave"),
             el("button",{type:"button",class:"btn small",onclick:()=>budgetArk(pid,a.id)}, b? "Budget "+kr(b)+(egetBudget(pid,a.id)?"":" (fast)") : "Sæt budget")));
@@ -897,7 +899,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
           el("div",{class:"sekhead"},el("h3",null,"Købt"),gaveStatus(g)),
           ...(ks.length? ks.map(k=>el("button",{type:"button",class:"gaverad",onclick:()=>{ if(k.koebtAf===migId()||(k.fraGruppe||[]).includes(migId())||erAdmin()) koebArk(g,k); else toast("Det er "+koeberNavn(k)+" der har købt den"); }},
             el("div",{class:"t"},el("b",null,(Number(k.antal)||1)+" stk · købt af "+koeberNavn(k)), el("span",{class:"muted"},KSTATUS[k.status]||"Købt")),
-            el("div",{class:"tal"},kr(k.pris)))) : [el("div",{class:"empty"},"Ingen har købt den endnu.")]),
+            el("div",{class:"tal"},k.prisSkjult? "🔒" : kr(k.pris)))) : [el("div",{class:"empty"},"Ingen har købt den endnu.")]),
           mangler(g)>0? el("button",{type:"button",class:"btn ok",onclick:()=>koebArk(g,null)},"🛒 Jeg har købt "+(oensket(g)>1? "nogle af dem":"den")) : null) : null,
         g&&!mit? (()=>{ const kv=kvitTil(g.id); const gen=()=>$("ark").replaceChildren(...tegn());
           const kamera=el("input",{type:"file",accept:"image/*",capture:"environment",class:"hidden",onchange:e=>{ const f=e.target.files[0]; e.target.value=""; spoergOgLag(g,f,gen); }});
@@ -929,7 +931,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
   // --- et køb ---
   function koebArk(g,k){
     const antal=el("input",{type:"number",inputmode:"numeric",min:"1",value:k? (Number(k.antal)||1) : 1});
-    const pris=el("input",{type:"text",inputmode:"decimal",placeholder:"0",value:k? String(k.pris||"").replace(".",",") : (g.pris? String(g.pris).replace(".",",") : "")});
+    const pris=el("input",{type:"text",inputmode:"decimal",placeholder:k&&k.prisSkjult? "Skjult" : "0",value:k? String(k.pris||"").replace(".",",") : (g.pris? String(g.pris).replace(".",",") : "")});
     antal.addEventListener("input",()=>{ if(!k && g.pris) pris.value=String(g.pris*heltal(antal.value,1)).replace(".",","); });
     const status=lavSeg([["koebt","Købt"],["givet","Givet"]], k? (k.status||"koebt") : "koebt");
     const gem=()=>{
@@ -1031,7 +1033,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
     const a=rec(valgtAnl); if(!a) return "";
     const linjer=[a.navn+" – gaver",""];
     for(const p of personer()){ if(erMig(p.id)) continue; const gs=gaver(p.id,a.id); if(!gs.length) continue;
-      linjer.push(p.navn+":"); for(const g of gs){ const ks=koebTil(g.id); linjer.push("  • "+(g.tekst||"?")+(ks.length? " – købt af "+ogListe([...new Set(ks.map(koeberNavn))])+" ("+kr(sumPris(ks))+")" : " – idé"+(g.pris?" ("+kr(g.pris)+")":""))); } }
+      linjer.push(p.navn+":"); for(const g of gs){ const ks=koebTil(g.id); linjer.push("  • "+(g.tekst||"?")+(ks.length? " – købt af "+ogListe([...new Set(ks.map(koeberNavn))])+(ks.every(k=>k.prisSkjult)? "" : " ("+prisTekst(ks)+")") : " – idé"+(g.pris?" ("+kr(g.pris)+")":""))); } }
     return linjer.join("\n");
   }
   // Afsnittene under ⚙️ er foldet sammen, hver gang tandhjulet åbnes. Kun ét afsnit kan være åbent ad gangen – åbner man et, lukker de andre.
@@ -1102,7 +1104,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
       ["Ønsker","Når du har valgt dit navn, kan du skrive dine egne ønsker på dig selv. De bliver stående hos dig, også når nogen har købt dem."],
       ["Tilføj en gave","med + Gave. Skriv antal, hvis der ønskes flere stk. Vælg \"Jeg har købt den\" hvis den allerede er købt."],
       ["Køb ind","under 🛍️ Indkøb står alle idéer og ønsker, der mangler at blive købt. Tryk Købt ✓. Ønskes der 3 stk og er der købt 1, bliver den stående med \"2 mangler\"."],
-      ["Budget","Oversigten viser hvad du har brugt, og hvad alle har brugt. En person bliver rød, hvis du er over dit budget."],
+      ["Budget","Oversigten viser hvad du har brugt. Beløb på andres køb kan du kun se, hvis I deler budget (🔒 = skjult). En person bliver rød, hvis du er over dit budget."],
       ["Budget","under ⚙️ → 💰 Budget: vælg en person øverst og giv dem et fast budget eller et beløb pr. anledning. Uden en valgt person ser du, hvad budgetterne giver i alt pr. anledning."],
       ["Del budget","fx med den anden forælder: tryk på personen → Ret person (eller på budgettet for én anledning) og vælg under \"Del budgettet med\". Den anden får et kort øverst på oversigten og skal trykke Godkend – indtil da står der ⏳ Venter. Bagefter kan I begge se og rette beløbet, jeres køb tæller sammen mod budgettet, og gaverne står som \"Købt af\" jer begge. Tryk Afvis for at sige nej tak."],
       ["Kigger nogen med?","tryk på personen → 🙈 Skjul. Det gælder kun på denne telefon."]
