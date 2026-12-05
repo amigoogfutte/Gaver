@@ -183,7 +183,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
 <script>
 (function(){
   "use strict";
-  const VERSION = "0.9.9";
+  const VERSION = "0.9.10";
   const $ = id => document.getElementById(id);
   function el(tag, attrs, ...kids){
     const e=document.createElement(tag);
@@ -535,7 +535,8 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
         bi&&bi.delt? el("span",{class:"muted"},"👥 "+deltTekst(bi)) : null,
         a.type==="fdag"&&p.fdag? el("span",{class:"muted"},"🎂 "+fdagTekst(p)) : null),
       el("div",{class:"tal"}, el("span",null,kr(s)),
-        b? el("span",{class:"pill "+(s>b?"over":"koebt")},s>b? kr(s-b)+" over" : "budget "+kr(b)) : null,
+        b? el("span",{class:"pill koebt"},"budget "+kr(b)) : null,
+        b? el("span",{class:s>b?"pill over":"muted",style:s>b?null:"font-size:14px;font-weight:600"},s>b? kr(s-b)+" over" : "rest "+kr(b-s)) : null,
         ide? el("span",{class:"pill ide"},ide+(ide===1?" idé":" idéer")) : null));
   }
 
