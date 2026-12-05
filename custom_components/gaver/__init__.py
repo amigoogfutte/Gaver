@@ -424,10 +424,37 @@ class Store:
                     continue  # fx et køb til en selv
                 data[rid] = r
                 aendret = True
+            if self._auto_mig(data, uid, navn):
+                aendret = True
             if aendret:
                 self._skriv(data)
             mine = self._mine(data, uid)
             return [r for r in data.values() if not self._skjult(r, mine, uid)]
+
+    @staticmethod
+    def _norm(t: str) -> str:
+        return " ".join(str(t or "").split()).casefold()
+
+    def _auto_mig(self, data: dict, uid: str, navn: str) -> bool:
+        """Har brugeren ikke sagt "Det er mig", men hedder login'et det samme som en person
+        (uanset store/små bogstaver, fx "rikke" = "Rikke"), sættes det automatisk."""
+        if self._mine(data, uid):
+            return False
+        bn = self._norm(navn)
+        if not bn:
+            return False
+        frie = [r for r in data.values() if r.get("kind") == "person" and not r.get("deleted") and not r.get("brugerId")]
+        hit = [r for r in frie if self._norm(r.get("navn")) == bn]
+        if not hit:
+            hit = [r for r in frie if self._norm(r.get("navn")) == bn.split(" ")[0]]
+        if len(hit) != 1:
+            return False  # ingen eller flere mulige – brugeren må selv vælge
+        r = hit[0]
+        r["brugerId"] = uid
+        r["brugerNavn"] = navn
+        r["updated"] = max(int(time.time() * 1000), int(r.get("updated", 0)) + 1)
+        _LOGGER.info("Gaver: %s er automatisk sat som \"det er mig\" for %s", navn, r.get("navn"))
+        return True
 
 
 class SyncView(HomeAssistantView):
