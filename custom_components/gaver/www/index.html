@@ -183,7 +183,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
 <script>
 (function(){
   "use strict";
-  const VERSION = "0.9.7";
+  const VERSION = "0.9.8";
   const $ = id => document.getElementById(id);
   function el(tag, attrs, ...kids){
     const e=document.createElement(tag);
@@ -391,7 +391,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
     return el("div",{class:"card",style:iArk?"margin-top:0":null},
       el("h2",null,"👥 Fælles budget?"),
       el("div",null, el("b",null,r.ejerNavn||navnPaa(r.bruger)||"En bruger")," vil dele budgettet for ",el("b",null,personNavn(r.personId)),
-        r.kind==="budget"? " til "+anlNavn(r.anlId) : " (alle anledninger)"," med dig – "+kr(r.beloeb)+(r.kind==="pbud"?" pr. anledning":"")+"."),
+        r.kind==="budget"? " til "+anlNavn(r.anlId) : " (alle anledninger)"," med dig"+(Number(r.beloeb)>0? " – "+kr(r.beloeb)+(r.kind==="pbud"?" pr. anledning":"") : "")+"."),
       el("div",{class:"muted"},"Godkender du, kan I begge se og rette budgettet, og jeres køb tæller sammen og står som købt af jer begge."),
       el("div",{class:"row"},
         el("button",{type:"button",class:"btn ok",onclick:()=>{ put(r.id,Object.assign({},r,{deltMed:[...(r.deltMed||[]),migId()],inviteret:(r.inviteret||[]).filter(u=>u!==migId())})); toast("Budgettet er nu fælles"); }},"Godkend"),
@@ -697,8 +697,10 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
     box.gruppe=()=>{ const ejer=rec0? rec0.bruger : migId(); const p=rec(pid); for(const b of brugere||[]) if(erModtager(b,p)) sel.delete(b.id); const alle=new Set([...sel, migId()]); alle.delete(ejer); return {bruger:ejer, deltMed:[...alle].sort()}; };
     return box;
   }
+  // Et delt budget gemmes også uden beløb – ellers forsvinder delingen bare.
   function gemBudget(kind, id0, felter, v){
-    if(v>0) put(id0, Object.assign({kind}, felter));
+    const delt=(felter.deltMed||[]).some(u=>u!==felter.bruger);
+    if(v>0 || delt) put(id0, Object.assign({kind}, felter));
     else if(rec(id0)) del(id0);
   }
 
