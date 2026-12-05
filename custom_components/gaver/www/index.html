@@ -183,7 +183,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
 <script>
 (function(){
   "use strict";
-  const VERSION = "0.9.6";
+  const VERSION = "0.9.7";
   const $ = id => document.getElementById(id);
   function el(tag, attrs, ...kids){
     const e=document.createElement(tag);
@@ -373,14 +373,29 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
   }
   function invKort(){
     const inv=invitationer().filter(r=>rec(r.personId));
-    $("invKort").replaceChildren(...inv.map(r=>el("div",{class:"card"},
+    $("invKort").replaceChildren(...inv.map(r=>invBoks(r)));
+    invPopup(inv);
+  }
+  // Ny invitation til fælles budget: vises som popup, så snart man åbner appen (efter "Hvem er du?").
+  const invVist=new Set();
+  function invPopup(inv){
+    if(skalVaelge() || aabentArk || !$("arkBg").classList.contains("hidden")) return;
+    const nye=inv.filter(r=>!invVist.has(r.id)); if(!nye.length) return;
+    nye.forEach(r=>invVist.add(r.id));
+    visArk(()=>{ const tilbage=invitationer().filter(r=>rec(r.personId)&&nye.some(n=>n.id===r.id));
+      if(!tilbage.length){ setTimeout(lukArk,0); return [el("div")]; }
+      return [top("👥 Fælles budget", tilbage.length>1? tilbage.length+" invitationer" : null), ...tilbage.map(r=>invBoks(r,true)),
+        el("button",{type:"button",class:"btn",onclick:lukArk},"Senere")]; },true);
+  }
+  function invBoks(r,iArk){
+    return el("div",{class:"card",style:iArk?"margin-top:0":null},
       el("h2",null,"👥 Fælles budget?"),
       el("div",null, el("b",null,r.ejerNavn||navnPaa(r.bruger)||"En bruger")," vil dele budgettet for ",el("b",null,personNavn(r.personId)),
         r.kind==="budget"? " til "+anlNavn(r.anlId) : " (alle anledninger)"," med dig – "+kr(r.beloeb)+(r.kind==="pbud"?" pr. anledning":"")+"."),
       el("div",{class:"muted"},"Godkender du, kan I begge se og rette budgettet, og jeres køb tæller sammen og står som købt af jer begge."),
       el("div",{class:"row"},
         el("button",{type:"button",class:"btn ok",onclick:()=>{ put(r.id,Object.assign({},r,{deltMed:[...(r.deltMed||[]),migId()],inviteret:(r.inviteret||[]).filter(u=>u!==migId())})); toast("Budgettet er nu fælles"); }},"Godkend"),
-        el("button",{type:"button",class:"btn",onclick:()=>{ put(r.id,Object.assign({},r,{deltMed:(r.deltMed||[]).filter(u=>u!==migId()),inviteret:(r.inviteret||[]).filter(u=>u!==migId())})); toast("Afvist"); }},"Afvis")))));
+        el("button",{type:"button",class:"btn",onclick:()=>{ put(r.id,Object.assign({},r,{deltMed:(r.deltMed||[]).filter(u=>u!==migId()),inviteret:(r.inviteret||[]).filter(u=>u!==migId())})); toast("Afvist"); }},"Afvis")));
   }
   const personNavn = id => { const p=rec(id); return p?p.navn:"(slettet person)"; };
   const anlNavn = id => { const a=rec(id); return a?a.navn:"(slettet anledning)"; };
