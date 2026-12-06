@@ -23,7 +23,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 html,body,button,a,input,select,textarea,summary,label{touch-action:manipulation}
 .hidden{display:none!important}
 :root{--top:max(env(safe-area-inset-top,0px),env(titlebar-area-height,0px))}
-.wrap{max-width:620px;margin:0 auto;padding:calc(10px + var(--top)) 16px calc(100px + env(safe-area-inset-bottom))}
+.wrap{max-width:620px;margin:0 auto;padding:calc(10px + var(--top)) 16px calc(160px + env(safe-area-inset-bottom))}
 header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:10px 0 6px}
 h1{margin:0;font-size:26px;font-weight:700}
 h2{margin:0;font-size:17px;font-weight:650}
@@ -183,7 +183,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
 <script>
 (function(){
   "use strict";
-  const VERSION = "0.9.12";
+  const VERSION = "0.9.13";
   const $ = id => document.getElementById(id);
   function el(tag, attrs, ...kids){
     const e=document.createElement(tag);
