@@ -183,7 +183,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
 <script>
 (function(){
   "use strict";
-  const VERSION = "0.9.10";
+  const VERSION = "0.9.11";
   const $ = id => document.getElementById(id);
   function el(tag, attrs, ...kids){
     const e=document.createElement(tag);
@@ -262,13 +262,17 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
   const gaver = (pid,aid) => levende("gave").filter(g=>(pid? g.personId===pid : synlig(g.personId))&&(!aid||g.anlId===aid)).sort((a,b)=>(a.oprettet||0)-(b.oprettet||0));
   const koeb = (pid,aid) => levende("koeb").filter(k=>(pid? k.personId===pid : synlig(k.personId))&&(!aid||k.anlId===aid));
   // Et link vises kort som "🔗 elgiganten.dk" i lister. Hele linket står stadig på gaven.
-  const erLink = t => /^(https?:\/\/|www\.)\S+$/i.test(String(t||"").trim());
+  // Finder et link i feltet – også når der står tekst omkring (fx "Jysk https://jysk.dk/…").
+  const findLink = t => { const m=String(t||"").match(/(https?:\/\/|www\.)[^\s]+/i); return m? m[0] : ""; };
+  const erLink = t => !!findLink(t);
   function butikVis(t){
     t=String(t||"").trim(); if(!t) return "";
-    if(!erLink(t)) return t;
-    try{ return "🔗 "+new URL(/^www\./i.test(t)? "https://"+t : t).hostname.replace(/^www\./i,""); }catch(e){ return "🔗 link"; }
+    const l=findLink(t); if(!l) return t;
+    let vis; try{ vis="🔗 "+new URL(/^www\./i.test(l)? "https://"+l : l).hostname.replace(/^www\./i,""); }catch(e){ vis="🔗 link"; }
+    const rest=t.replace(l,"").replace(/\s+/g," ").trim().replace(/[–:-]\s*$/,"").trim();
+    return rest? rest+" "+vis : vis;
   }
-  const linkURL = t => { t=String(t||"").trim(); return /^www\./i.test(t)? "https://"+t : t; };
+  const linkURL = t => { const l=findLink(t); return /^www\./i.test(l)? "https://"+l : l; };
   const koebTil = gid => levende("koeb").filter(k=>k.gaveId===gid).sort((a,b)=>(a.oprettet||0)-(b.oprettet||0));
   const kvitTil = gid => levende("kvit").filter(k=>k.gaveId===gid).sort((a,b)=>(a.oprettet||0)-(b.oprettet||0));
   const mineKoeb = ks => ks.filter(k=>k.koebtAf===migId());
@@ -641,7 +645,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
           ...gs.map(g=>{ const ks=koebTil(g.id); const hvem=[...new Set(ks.map(koeberNavn))];
             return el("button",{type:"button",class:"gaverad",onclick:()=>gaveArk(g,{fraPerson:true})},
               el("div",{class:"t"}, el("b",null,g.tekst||"(uden navn)"),
-                hvem.length? el("span",{class:"muted"},"Købt af "+ogListe(hvem)) : (g.butik||g.note)? el("span",{class:"muted"},[butikVis(g.butik),g.note].filter(Boolean).join(" · ")) : null,
+                (hvem.length||g.butik||g.note)? el("span",{class:"muted"},[hvem.length? "Købt af "+ogListe(hvem) : null, butikVis(g.butik), hvem.length? null : g.note].filter(Boolean).join(" · ")) : null,
                 g.oprettetAf && g.oprettetAf===p.brugerId? el("span",{class:"muted"},"🎯 Ønsket af "+p.navn) : null),
               el("div",{class:"tal"}, ks.length? prisTekst(ks) : (g.pris? kr(g.pris) : ""), gaveStatus(g))); }),
           el("div",{class:"row"},
