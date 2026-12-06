@@ -183,7 +183,7 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
 <script>
 (function(){
   "use strict";
-  const VERSION = "0.9.11";
+  const VERSION = "0.9.12";
   const $ = id => document.getElementById(id);
   function el(tag, attrs, ...kids){
     const e=document.createElement(tag);
@@ -881,8 +881,14 @@ nav.tabs .badge{position:absolute;top:4px;right:calc(50% - 30px);background:var(
       if(!pSel.value){ toast("Vælg en person"); return; }
       if(!tekst.value.trim()){ toast("Skriv hvad gaven er"); tekst.focus(); return; }
       const id=g?g.id:newId("g"); const n=heltal(antal.value,1), pr=tal(pris.value);
-      put(id,Object.assign({},g||{},{kind:"gave",personId:pSel.value,anlId:aSel.value,tekst:tekst.value.trim(),antal:n,pris:pr,butik:butik.value.trim(),note:note.value.trim(),oprettet:g?g.oprettet:Date.now()}));
-      for(const k of (g? [...koebTil(g.id),...kvitTil(g.id)]:[])) if(k.personId!==pSel.value||k.anlId!==aSel.value) put(k.id,Object.assign({},k,{personId:pSel.value,anlId:aSel.value}));
+      // Kun felter man selv har rettet gemmes – resten tages fra den nyeste udgave af gaven,
+      // så en ændring fra en anden telefon (fx et link) ikke bliver overskrevet af en gammel formular.
+      const ny={personId:pSel.value,anlId:aSel.value,tekst:tekst.value.trim(),antal:n,pris:pr,butik:butik.value.trim(),note:note.value.trim()};
+      const cur=g? (rec(g.id)||g) : null;
+      if(g){ const gl={personId:g.personId,anlId:g.anlId,tekst:g.tekst||"",antal:oensket(g),pris:Number(g.pris)||0,butik:g.butik||"",note:g.note||""};
+        for(const f of Object.keys(ny)) if(String(ny[f])===String(gl[f]) && cur[f]!==undefined) ny[f]=f==="antal"? oensket(cur) : cur[f]; }
+      put(id,Object.assign({},cur||{},{kind:"gave"},ny,{oprettet:g?g.oprettet:Date.now()}));
+      for(const k of (g? [...koebTil(g.id),...kvitTil(g.id)]:[])) if(k.personId!==ny.personId||k.anlId!==ny.anlId) put(k.id,Object.assign({},k,{personId:ny.personId,anlId:ny.anlId}));
       if(!g && !tilMig() && koebtNu.vaerdi()==="koebt"){ put(newId("k"),Object.assign({kind:"koeb",gaveId:id,personId:pSel.value,anlId:aSel.value,antal:n,pris:pr*n,status:"koebt",koebtAf:migId(),koebtNavn:mig?mig.navn:"",oprettet:Date.now()}, fraGruppe(pSel.value,aSel.value)||{})); }
       toast(g?"Gemt":(tilMig()?"Ønsket er tilføjet":"Gaven er tilføjet"));
       if(igen) gaveArk(null,{personId:pSel.value,anlId:aSel.value,fraPerson:std.fraPerson}); else tilbage(pSel.value);
