@@ -32,7 +32,7 @@ WWW = Path(__file__).parent / "www"
 FAELLES = "faelles.json"
 BRUGERE = "brugere.json"  # {bruger-id: {"admin": bool, "skjulIDeling": bool}} – sat af administratorer i appen
 # Felter der bevares på en slettet post, så den stadig kan filtreres rigtigt.
-META = ("kind", "personId", "anlId", "gaveId", "bruger", "deltMed", "inviteret", "oprettetAf", "koebtAf")
+META = ("kind", "personId", "anlId", "gaveId", "bruger", "deltMed", "inviteret", "oprettetAf", "koebtAf", "af", "afNavn")
 
 
 def _konverter(uid: str, poster: dict) -> list[dict]:
@@ -325,7 +325,7 @@ class Store:
         if k == "abud":
             return r.get("bruger") != uid  # budget for en hel anledning er personligt
         if r.get("personId") in mine:
-            if k in ("koeb", "kvit"):
+            if k in ("koeb", "kvit", "modt"):  # modt = "gaven er kommet"-flueben
                 return True
             if k == "gave" and r.get("oprettetAf") != uid:
                 return True
@@ -392,6 +392,11 @@ class Store:
                         r["brugerNavn"] = cur["brugerNavn"]
                 elif k == "gave":
                     r["oprettetAf"] = cur.get("oprettetAf", uid) if cur else uid
+                elif k == "modt":
+                    # "Gaven er kommet": serveren skriver selv hvem og hvornår, så det altid passer
+                    r["af"] = uid
+                    r["afNavn"] = navn
+                    r["tid"] = int(time.time() * 1000)
                 elif k == "abud":
                     r["bruger"] = cur.get("bruger", uid) if cur else uid
                 elif k == "kvit":
